@@ -1,0 +1,45 @@
+# Copy this file into YOUR NEXT.JS SITE repo as .github/workflows/deploy-site.yml
+#
+# It rebuilds the static site from Supabase and deploys it to Firebase Hosting from GitHub's
+# servers, so your own internet connection is no longer involved. It runs:
+#   - when the agent publishes an approved article (event "news-approved")
+#   - every 6 hours, so the site never goes stale again
+#   - when you click "Run workflow" in the Actions tab
+
+name: Build and deploy site
+
+on:
+  repository_dispatch:
+    types: [news-approved]
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          # Copy the same variable names that are in your local .env.local file.
+          # Put the values in this repo's Settings > Secrets and variables > Actions.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: nouvelles-news
+          channelId: live
+        # firebase.json already says "site": "nouvelles-news-b66b4", so it deploys to the right site.
+        # Easiest way to create FIREBASE_SERVICE_ACCOUNT: run `firebase init hosting:github` once in your site folder.

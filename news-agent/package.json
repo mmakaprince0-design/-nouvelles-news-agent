@@ -1,0 +1,22 @@
+{
+  "name": "nouvelles-news-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily news-lead agent: reads RSS (and optionally X), drafts original summaries with Claude, sends them to Telegram for approval, publishes approved ones to Supabase.",
+  "type": "module",
+  "scripts": {
+    "collect": "node src/collect.js",
+    "review": "node src/review.js",
+    "trends": "node src/trendsRun.js",
+    "trends:local": "node --env-file=.env src/trendsRun.js",
+    "collect:local": "node --env-file=.env src/collect.js",
+    "review:local": "node --env-file=.env src/review.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.6"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1"
+  }
+}

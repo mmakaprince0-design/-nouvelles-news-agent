@@ -1,0 +1,42 @@
+name: Process Telegram approvals
+
+# Checks Telegram for your Approve / Reject taps and edit replies, publishes approved drafts,
+# then asks your site repo to rebuild.
+#
+# GitHub cannot receive instant messages, so this polls. Every 30 minutes uses about 1,500
+# Actions minutes a month, which fits GitHub's free allowance for private repos (2,000).
+# If your repo is public, minutes are free and you can safely change this to '*/10'.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: news-agent
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run review
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ARTICLE_COLUMNS: ${{ vars.ARTICLE_COLUMNS }}
+          ARTICLE_EXTRA: ${{ vars.ARTICLE_EXTRA }}
+          ARTICLES_TABLE: ${{ vars.ARTICLES_TABLE }}
+          BYLINE: ${{ vars.BYLINE }}
+          # So approved articles go live: the repo that holds your Next.js site, e.g. "yourname/nouvelles-news-next"
+          SITE_REPO: ${{ vars.SITE_REPO }}
+          SITE_REPO_TOKEN: ${{ secrets.SITE_REPO_TOKEN }}
