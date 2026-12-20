@@ -50,7 +50,7 @@ async function callClaude(messages, { apiKey, model, fetchImpl, retries = 2, ret
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({ model, max_tokens: 700, temperature: 0.3, system: SYSTEM, messages }),
+      body: JSON.stringify({ model, max_tokens: 700, system: SYSTEM, messages }),
       signal: AbortSignal.timeout(60000),
     });
     if (res.ok) {
