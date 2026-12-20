@@ -23,10 +23,6 @@ export async function claudeJson({
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model,
-        max_tokens: maxTokens,
-        temperature: 0.3,
-        system,
         messages: [{ role: 'user', content: user }],
       }),
       signal: AbortSignal.timeout(90000),
