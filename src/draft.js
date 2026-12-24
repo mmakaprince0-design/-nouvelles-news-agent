@@ -50,12 +50,28 @@ async function callClaude(messages, { apiKey, model, fetchImpl, retries = 2, ret
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({ model, max_tokens: 700, system: SYSTEM, messages }),
+      body: JSON.stringify({ model, max_tokens: 1500, system: SYSTEM, messages }),
       signal: AbortSignal.timeout(60000),
     });
     if (res.ok) {
       const data = await res.json();
-      return (data.content || []).map((b) => b.text || '').join('');
+      const text = (data.content || []).map((b) => b.text || '').join('');
+      let valid = true;
+      try {
+        parseDraftJson(text);
+      } catch {
+        valid = false;
+      }
+      if (!valid) {
+        // empty or cut-off reply: ask again before giving up
+        if (attempt < retries) {
+          await sleep(retryDelayMs);
+          continue;
+        }
+        const why = data.stop_reason ? ` (stop: ${data.stop_reason})` : '';
+        throw new Error(`Unreadable model reply${why}: ${text.slice(0, 80).replace(/\s+/g, ' ')}`);
+      }
+      return text;
     }
     const retryable = res.status === 429 || res.status >= 500;
     if (retryable && attempt < retries) {

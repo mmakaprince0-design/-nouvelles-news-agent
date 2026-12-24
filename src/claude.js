@@ -36,8 +36,18 @@ export async function claudeJson({
       const text = (data.content || []).map((b) => b.text || '').join('');
       const start = text.indexOf('{');
       const end = text.lastIndexOf('}');
-      if (start === -1 || end <= start) throw new Error('No JSON in model reply');
-      return JSON.parse(text.slice(start, end + 1));
+      try {
+        if (start === -1 || end <= start) throw new Error('No JSON in model reply');
+        return JSON.parse(text.slice(start, end + 1));
+      } catch (e) {
+        // The model sometimes returns broken or cut-off JSON. Ask again before giving up.
+        if (attempt < retries) {
+          await sleep(retryDelayMs);
+          continue;
+        }
+        const why = data.stop_reason ? ` (stop: ${data.stop_reason})` : '';
+        throw new Error(`${e.message}${why}: ${text.slice(0, 80).replace(/\s+/g, ' ')}`);
+      }
     }
 
     if ((res.status === 429 || res.status >= 500) && attempt < retries) {
