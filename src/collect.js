@@ -56,7 +56,7 @@ export async function runCollect({
   await tg.verify(); // stop early (before spending on Claude) if Telegram is not set up
 
   const draft = draftFn || ((item) => draftArticle(item, { apiKey: cfg.anthropicKey, model: cfg.model, fetchImpl }));
-  const stats = { fetched: 0, candidates: 0, drafted: 0, skipped: 0, autoPublished: 0, held: 0, deploy: 'not needed', failedFeeds: [], errors: [] };
+  const stats = { fetched: 0, candidates: 0, drafted: 0, skipped: 0, autoPublished: 0, held: 0, heldReasons: {}, deploy: 'not needed', failedFeeds: [], errors: [] };
 
   const { items: feedItems, failed } = await collectFeeds(cfg.feeds, fetchImpl);
   stats.failedFeeds = failed;
@@ -123,11 +123,11 @@ export async function runCollect({
 
     let sendOpts = {};
     if (cfg.autoPublish) {
-      const verdict = autoPublishVerdict(row);
+      const verdict = autoPublishVerdict({ ...row, image_url: row.image_url || base.image_url });
       if (verdict.ok && stats.autoPublished < cfg.autoPublishMax) {
         const claimed = await store.claimDraft(row.id, 'approved', ['pending']);
         if (claimed) {
-          const result = await publishDraft(claimed, store, cfg, now);
+          const result = await publishDraft({ ...claimed, image_url: claimed.image_url || base.image_url }, store, cfg, now);
           if (result.ok) {
             stats.autoPublished++;
             row.status = 'published';
@@ -136,8 +136,10 @@ export async function runCollect({
             stats.errors.push(`Publish: ${result.error}`);
           }
         }
-      } else {
+       } else {
         stats.held++;
+        const why = verdict.ok ? 'daily limit reached' : verdict.reason;
+        stats.heldReasons[why] = (stats.heldReasons[why] || 0) + 1;
       }
     }
 
@@ -164,7 +166,7 @@ export async function runCollect({
   const summary = [
     `🗞️ Daily run finished: ${stats.drafted} draft(s) sent, ${stats.skipped} skipped.`,
     cfg.autoPublish
-      ? `Published automatically: ${stats.autoPublished}. Left unpublished: ${stats.held}.${stats.deploy === 'triggered' ? ' Site rebuild started.' : ''}`
+      ? `Published automatically: ${stats.autoPublished}. Left unpublished: ${stats.held}${stats.held ? ` (${Object.entries(stats.heldReasons).map(([k, v]) => `${k}: ${v}`).join(', ')})` : ''}.${stats.deploy === 'triggered' ? ' Site rebuild started.' : ''}`
       : '',
     stats.failedFeeds.length ? `Feeds that failed: ${stats.failedFeeds.join('; ')}` : '',
     stats.errors.length ? `Errors: ${stats.errors.slice(0, 3).join('; ')}` : '',
