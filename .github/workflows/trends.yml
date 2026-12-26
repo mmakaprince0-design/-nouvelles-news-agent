@@ -39,13 +39,4 @@ jobs:
           TRENDS_RSS_URL: ${{ vars.TRENDS_RSS_URL }}
           TRENDS_TOP: ${{ vars.TRENDS_TOP }}
           KEYWORD_SEEDS: ${{ vars.KEYWORD_SEEDS }}
-                    CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
-          AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'true' }}
-          AUTO_PUBLISH_MAX: ${{ vars.AUTO_PUBLISH_MAX }}
-          DEFAULT_IMAGE_URL: ${{ vars.DEFAULT_IMAGE_URL }}
-          USE_SOURCE_IMAGES: ${{ vars.USE_SOURCE_IMAGES }}
-          ARTICLE_EXTRA: ${{ vars.ARTICLE_EXTRA }}
-          ARTICLES_TABLE: ${{ vars.ARTICLES_TABLE }}
-          BYLINE: ${{ vars.BYLINE }}
-          SITE_REPO: ${{ vars.SITE_REPO }}
-          SITE_REPO_TOKEN: ${{ secrets.SITE_REPO_TOKEN }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
