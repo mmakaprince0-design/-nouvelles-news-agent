@@ -10,7 +10,7 @@ export async function claudeJson({
   apiKey,
   model,
   fetchImpl = globalThis.fetch,
-  maxTokens = 1800,
+  maxTokens = 4000,
   retries = 2,
   retryDelayMs = 1500,
 }) {
