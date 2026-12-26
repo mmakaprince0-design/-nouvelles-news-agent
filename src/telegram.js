@@ -7,7 +7,9 @@ export function keyboard(id) {
     { text: '❌ Reject', callback_data: `r:${id}` },
   ]];
 }
-
+export function unpublishKeyboard(id) {
+  return [[{ text: '↩️ Unpublish', callback_data: `u:${id}` }]];
+}
 export function formatCard(d, status = '') {
   const lines = [
     `<b>📰 ${escapeHtml(d.headline)}</b>`,
@@ -88,13 +90,13 @@ export class Telegram {
     return r.message_id;
   }
 
-  async sendDraft(draft) {
+    async sendDraft(draft, { status = '', buttons } = {}) {
     const r = await this.call('sendMessage', {
       chat_id: this.chatId,
-      text: formatCard(draft),
+      text: formatCard(draft, status),
       parse_mode: 'HTML',
       disable_web_page_preview: true,
-      reply_markup: { inline_keyboard: keyboard(draft.id) },
+      reply_markup: { inline_keyboard: buttons || keyboard(draft.id) },
     });
     return r.message_id;
   }

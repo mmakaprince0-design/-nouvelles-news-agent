@@ -1,9 +1,12 @@
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from './config.js';
+import { autoPublishVerdict } from './autopublish.js';
+import { triggerDeploy as defaultDeploy } from './deploy.js';
 import { draftArticle } from './draft.js';
+import { publishDraft } from './publish.js';
 import { collectFeeds } from './rss.js';
 import { SupabaseStore } from './store.js';
-import { Telegram } from './telegram.js';
+import { Telegram, unpublishKeyboard } from './telegram.js';
 import { fetchXPosts } from './x.js';
 import { isSimilarTitle, isSpam, normalizeUrl, sleep } from './util.js';
 
@@ -44,7 +47,8 @@ export async function runCollect({
   store,
   tg,
   fetchImpl = globalThis.fetch,
-  draftFn,
+   draftFn,
+  deploy = defaultDeploy,
   now = new Date(),
   log = console.log,
   pauseMs = 400,
@@ -52,7 +56,7 @@ export async function runCollect({
   await tg.verify(); // stop early (before spending on Claude) if Telegram is not set up
 
   const draft = draftFn || ((item) => draftArticle(item, { apiKey: cfg.anthropicKey, model: cfg.model, fetchImpl }));
-  const stats = { fetched: 0, candidates: 0, drafted: 0, skipped: 0, failedFeeds: [], errors: [] };
+  const stats = { fetched: 0, candidates: 0, drafted: 0, skipped: 0, autoPublished: 0, held: 0, deploy: 'not needed', failedFeeds: [], errors: [] };
 
   const { items: feedItems, failed } = await collectFeeds(cfg.feeds, fetchImpl);
   stats.failedFeeds = failed;
@@ -97,6 +101,7 @@ export async function runCollect({
       source_name: item.source,
       source_url: item.url,
       source_title: item.title,
+      image_url: (cfg.sourceImages ? item.image : null) || cfg.defaultImage || null,
       source_published_at: item.publishedAt ? item.publishedAt.toISOString() : null,
     };
 
@@ -116,8 +121,28 @@ export async function runCollect({
     });
     if (!row) continue; // already stored
 
+    let sendOpts = {};
+    if (cfg.autoPublish) {
+      const verdict = autoPublishVerdict(row);
+      if (verdict.ok && stats.autoPublished < cfg.autoPublishMax) {
+        const claimed = await store.claimDraft(row.id, 'approved', ['pending']);
+        if (claimed) {
+          const result = await publishDraft(claimed, store, cfg, now);
+          if (result.ok) {
+            stats.autoPublished++;
+            row.status = 'published';
+            sendOpts = { status: '✅ Published automatically. Tap Unpublish if this is wrong.', buttons: unpublishKeyboard(row.id) };
+          } else {
+            stats.errors.push(`Publish: ${result.error}`);
+          }
+        }
+      } else {
+        stats.held++;
+      }
+    }
+
     try {
-      const messageId = await tg.sendDraft(row);
+      const messageId = await tg.sendDraft(row, sendOpts);
       await store.updateDraft(row.id, { telegram_message_id: messageId });
       stats.drafted++;
     } catch (e) {
@@ -126,8 +151,21 @@ export async function runCollect({
     await sleep(pauseMs);
   }
 
+  if (stats.autoPublished > 0 && cfg.deployRepo && cfg.deployToken) {
+    try {
+      await deploy(cfg);
+      stats.deploy = 'triggered';
+    } catch (e) {
+      stats.deploy = 'failed';
+      stats.errors.push(`Deploy: ${e.message}`);
+    }
+  }
+
   const summary = [
     `🗞️ Daily run finished: ${stats.drafted} draft(s) sent, ${stats.skipped} skipped.`,
+    cfg.autoPublish
+      ? `Published automatically: ${stats.autoPublished}. Left unpublished: ${stats.held}.${stats.deploy === 'triggered' ? ' Site rebuild started.' : ''}`
+      : '',
     stats.failedFeeds.length ? `Feeds that failed: ${stats.failedFeeds.join('; ')}` : '',
     stats.errors.length ? `Errors: ${stats.errors.slice(0, 3).join('; ')}` : '',
     stats.drafted === 0 && stats.errors.length === 0 ? 'No new stories passed the filters.' : '',

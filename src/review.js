@@ -20,7 +20,24 @@ async function handleCallback({ cq, cfg, store, tg, stats }) {
     await tg.answerCallback(cq.id, 'Unknown action');
     return;
   }
-
+  if (action === 'u') {
+    const row = await store.claimDraft(id, 'rejected', ['published']);
+    if (!row) {
+      await tg.answerCallback(cq.id, 'Already handled');
+      return;
+    }
+    try {
+      await store.deleteArticle(cfg.articleColumns.slug || 'slug', row.article_slug);
+    } catch (e) {
+      await store.updateDraft(id, { status: 'published' }).catch(() => {});
+      await tg.answerCallback(cq.id, 'Could not unpublish');
+      throw e;
+    }
+    stats.unpublished++;
+    await tg.editCard(cq.message.message_id, formatCard(row, '↩️ Unpublished. The site updates after the next deploy.'), false, id);
+    await tg.answerCallback(cq.id, 'Unpublished');
+    return;
+  }
   if (action === 'r') {
     const row = await store.claimDraft(id, 'rejected', ['pending', 'failed']);
     if (!row) {
@@ -83,7 +100,7 @@ async function handleMessage({ m, cfg, store, tg, stats }) {
 }
 
 export async function runReview({ cfg, store, tg, deploy = defaultDeploy, log = console.log }) {
-  const stats = { updates: 0, approved: 0, rejected: 0, edited: 0, failed: 0, deploy: 'not configured', errors: [] };
+  const stats = { updates: 0, approved: 0, rejected: 0, unpublished: 0, edited: 0, failed: 0, deploy: 'not configured', errors: [] };
   const updates = await tg.getUpdates();
   stats.updates = updates.length;
 
@@ -99,7 +116,7 @@ export async function runReview({ cfg, store, tg, deploy = defaultDeploy, log = 
 
   if (updates.length) await tg.confirmUpdates(Math.max(...updates.map((u) => u.update_id)));
 
-  if (stats.approved > 0 && cfg.deployRepo && cfg.deployToken) {
+  if ((stats.approved > 0 || stats.unpublished > 0) && cfg.deployRepo && cfg.deployToken) {
     try {
       await deploy(cfg);
       stats.deploy = 'triggered';

@@ -22,7 +22,32 @@ const toDate = (v) => {
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? null : d;
 };
+const BAD_IMAGE = /(pixel|spacer|1x1|blank|gravatar|avatar|logo|favicon|emoji|\.svg|\.gif($|\?))/i;
 
+function cleanImageUrl(u) {
+  let url = String(u || '').trim().replace(/&amp;/g, '&');
+  if (url.startsWith('//')) url = `https:${url}`;
+  if (url.startsWith('http://')) url = `https://${url.slice(7)}`;
+  if (!url.startsWith('https://') || url.length > 500 || BAD_IMAGE.test(url)) return null;
+  return url;
+}
+
+export function findImage(it) {
+  const found = [];
+  for (const m of arr(it['media:content'])) {
+    if (m && !/video|audio/i.test(`${m['@_medium'] || ''}${m['@_type'] || ''}`)) found.push(m['@_url']);
+  }
+  for (const m of arr(it['media:thumbnail'])) found.push(m?.['@_url']);
+  for (const e of arr(it.enclosure)) if (/^image\//i.test(e?.['@_type'] || '')) found.push(e['@_url']);
+  const html = `${text(it['content:encoded'])} ${text(it.description)}`;
+  const tag = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (tag) found.push(tag[1]);
+  for (const u of found) {
+    const ok = cleanImageUrl(u);
+    if (ok) return ok;
+  }
+  return null;
+}
 /** Parse an RSS 2.0 or Atom document into a flat list of leads. */
 export function parseFeed(xml, sourceName) {
   const doc = parser.parse(xml);
@@ -36,6 +61,7 @@ export function parseFeed(xml, sourceName) {
       title: stripHtml(text(it.title)),
       url,
       excerpt,
+      image: findImage(it),
       publishedAt: toDate(it.pubDate) || toDate(it['dc:date']),
     });
   }

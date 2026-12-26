@@ -31,12 +31,21 @@ export class SupabaseStore {
   }
 
   /** Inserts a draft. Returns the row, or null if that source_url was already stored. */
-  async insertDraft(draft) {
-    const rows = await this.rest('news_drafts?on_conflict=source_url', {
-      method: 'POST',
-      body: draft,
-      prefer: 'resolution=ignore-duplicates,return=representation',
-    });
+   async insertDraft(draft) {
+    const send = (body) =>
+      this.rest('news_drafts?on_conflict=source_url', {
+        method: 'POST',
+        body,
+        prefer: 'resolution=ignore-duplicates,return=representation',
+      });
+    let rows;
+    try {
+      rows = await send(draft);
+    } catch (e) {
+      if (!/image_url/.test(e.message) || !('image_url' in draft)) throw e;
+      const { image_url, ...rest } = draft;
+      rows = await send(rest);
+    }
     return rows?.[0] || null;
   }
 
@@ -79,10 +88,17 @@ export class SupabaseStore {
     });
   }
 
-  async insertArticle(row) {
+   async insertArticle(row) {
     await this.rest(encodeURIComponent(this.articlesTable), {
       method: 'POST',
       body: row,
+      prefer: 'return=minimal',
+    });
+  }
+
+  async deleteArticle(slugColumn, slug) {
+    await this.rest(`${encodeURIComponent(this.articlesTable)}?${encodeURIComponent(slugColumn)}=eq.${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
       prefer: 'return=minimal',
     });
   }

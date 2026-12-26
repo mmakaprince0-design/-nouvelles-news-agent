@@ -9,7 +9,9 @@ Rules:
 - Use ONLY facts stated in the lead. Never invent names, numbers, dates, places or quotes.
 - Write in your own words. Do not reuse sentences or long phrases from the lead (never more than 4 words in a row).
 - Do not use direct quotations unless they are short and clearly attributed.
-- Credit the source in the text, for example "according to Punch".
+- Never name the news outlet, website or journalist. Attribute generally, for example "according to local media reports" or "media reports said".
+- Write only the news itself. Never mention "the lead", "the excerpt", "the draft" or "the source text", and never write sentences about what the source leaves out or cuts off (for example "the report did not give details").
+- If the lead has too few facts for a plain 45-word summary, set keep to false.
 - Neutral, factual tone. No hype, no opinion.
 - Summary: 45 to 90 words. The key fact comes first.
 - Headline: under 85 characters and clearly different from the source headline.
@@ -36,6 +38,21 @@ export function parseDraftJson(raw = '') {
   return JSON.parse(raw.slice(start, end + 1));
 }
 
+const OUTLETS = [
+  'Punch', 'Vanguard', 'Premium Times', 'Channels TV', 'Channels Television', 'TheCable', 'The Cable',
+  'Daily Post', 'Guardian Nigeria', 'The Guardian Nigeria', 'Leadership', 'ThisDay', 'Daily Trust', 'Tribune',
+  'The Nation', 'Sahara Reporters', 'BusinessDay', 'Legit.ng', 'Pulse Nigeria', 'Reuters', 'BBC', 'Al Jazeera',
+];
+
+export function scrubSource(text = '', sourceName = '') {
+  const names = [...new Set([sourceName, ...OUTLETS].map((n) => String(n || '').trim()).filter(Boolean))];
+  let out = String(text);
+  for (const n of names) {
+    const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(`\\b${esc}(?:ng\\.com|\\.ng|\\.com)?(?:['’]s)?\\b`, 'gi'), 'local media');
+  }
+  return out.replace(/local media(?:\s+local media)+/gi, 'local media');
+}
 function normalizeCategory(c = '') {
   const found = CATEGORIES.find((x) => x.toLowerCase() === String(c).trim().toLowerCase());
   return found || null;
@@ -125,8 +142,8 @@ export async function draftArticle(item, { apiKey, model, fetchImpl = globalThis
     return { keep: false, skipReason: String(d.skip_reason || 'not suitable').slice(0, 200) };
   }
 
-  const headline = String(d.headline || '').trim();
-  const summary = String(d.summary || '').trim();
+  const headline = scrubSource(String(d.headline || '').trim(), item.source);
+  const summary = scrubSource(String(d.summary || '').trim(), item.source);
   const words = wordCount(summary);
   if (!headline || headline.length > 140 || words < 25 || words > 150) {
     return { keep: false, skipReason: 'draft failed length checks' };

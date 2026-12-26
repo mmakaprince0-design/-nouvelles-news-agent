@@ -12,10 +12,11 @@ export function buildArticleRow(draft, cfg, now = new Date()) {
     slug,
     category: draft.category,
     summary: draft.summary,
-    content: `${draft.summary}\n\nSource: ${draft.source_name} (${draft.source_url})`,
+    content: draft.summary,
     author: cfg.byline,
     source_name: draft.source_name,
     source_url: draft.source_url,
+    image_url: draft.image_url || null,
     published_at: now.toISOString(),
   };
   const row = {};

@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from './config.js';
 import { SupabaseStore } from './store.js';
-import { Telegram } from './telegram.js';
+import { Telegram, unpublishKeyboard } from './telegram.js';
 import { escapeHtml } from './util.js';
 import { fetchTrending } from './trends/googleTrends.js';
 import { enrichWithBing } from './trends/bing.js';

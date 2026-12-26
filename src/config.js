@@ -65,11 +65,15 @@ export function loadConfig(env = process.env, mode = 'collect') {
     xAccounts: (env.X_ACCOUNTS || '').split(',').map((s) => s.trim().replace(/^@/, '')).filter(Boolean),
 
     maxDrafts: int(env.MAX_DRAFTS_PER_RUN, 12),
+    autoPublish: /^(1|true|yes|on)$/i.test(String(env.AUTO_PUBLISH || '')),
+    autoPublishMax: int(env.AUTO_PUBLISH_MAX, 8),
     maxPerSource: int(env.MAX_PER_SOURCE, 5),
     maxAgeHours: int(env.MAX_AGE_HOURS, 36),
 
     articlesTable: env.ARTICLES_TABLE || 'articles',
-    articleColumns: parseJson('ARTICLE_COLUMNS', env.ARTICLE_COLUMNS, DEFAULT_ARTICLE_COLUMNS),
+    articleColumns: { image_url: 'image_url', ...parseJson('ARTICLE_COLUMNS', env.ARTICLE_COLUMNS, DEFAULT_ARTICLE_COLUMNS) },
+    defaultImage: env.DEFAULT_IMAGE_URL || '',
+    sourceImages: !/^(0|false|no|off)$/i.test(String(env.USE_SOURCE_IMAGES || 'true')),
     articleExtra: parseJson('ARTICLE_EXTRA', env.ARTICLE_EXTRA, {}),
     byline: env.BYLINE || 'Nouvelles News Desk',
 
