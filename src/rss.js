@@ -24,7 +24,7 @@ const toDate = (v) => {
 };
 const BAD_IMAGE = /(pixel|spacer|1x1|blank|gravatar|avatar|logo|favicon|emoji|\.svg|\.gif($|\?))/i;
 
-function cleanImageUrl(u) {
+    export function cleanImageUrl(u) {
   let url = String(u || '').trim().replace(/&amp;/g, '&');
   if (url.startsWith('//')) url = `https:${url}`;
   if (url.startsWith('http://')) url = `https://${url.slice(7)}`;

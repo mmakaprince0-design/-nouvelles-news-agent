@@ -5,6 +5,7 @@ import { triggerDeploy as defaultDeploy } from './deploy.js';
 import { draftArticle } from './draft.js';
 import { publishDraft } from './publish.js';
 import { collectFeeds } from './rss.js';
+import { fetchOgImage } from './ogimage.js';
 import { SupabaseStore } from './store.js';
 import { Telegram, unpublishKeyboard } from './telegram.js';
 import { fetchXPosts } from './x.js';
@@ -104,7 +105,10 @@ export async function runCollect({
       image_url: (cfg.sourceImages ? item.image : null) || cfg.defaultImage || null,
       source_published_at: item.publishedAt ? item.publishedAt.toISOString() : null,
     };
-
+        // many feeds carry no picture, so read the story page's own preview image
+    if (d.keep && cfg.sourceImages && !item.image && item.url) {
+      item.image = await fetchOgImage(item.url, fetchImpl);
+    }
     if (!d.keep) {
       await store.insertDraft({ ...base, status: 'skipped', error: d.skipReason });
       stats.skipped++;
