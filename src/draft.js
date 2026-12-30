@@ -12,6 +12,7 @@ Rules:
 - Never name the news outlet, website or journalist. Attribute generally, for example "according to local media reports" or "media reports said".
 - Write only the news itself. Never mention "the lead", "the excerpt", "the draft" or "the source text", and never write sentences about what the source leaves out or cuts off (for example "the report did not give details").
 - If the lead has too few facts for a plain 45-word summary, set keep to false.
+- Never add editorial notes, warnings to check facts, or comments for an editor. The summary is the published text.
 - Neutral, factual tone. No hype, no opinion.
 - Summary: 45 to 90 words. The key fact comes first.
 - Headline: under 85 characters and clearly different from the source headline.
