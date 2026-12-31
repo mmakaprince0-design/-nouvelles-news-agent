@@ -5,7 +5,7 @@ import { triggerDeploy as defaultDeploy } from './deploy.js';
 import { draftArticle } from './draft.js';
 import { publishDraft } from './publish.js';
 import { collectFeeds } from './rss.js';
-import { fetchOgImage } from './ogimage.js';
+import { fetchOgImage, fetchPage } from './ogimage.js';
 import { SupabaseStore } from './store.js';
 import { Telegram, unpublishKeyboard } from './telegram.js';
 import { fetchXPosts } from './x.js';
@@ -91,6 +91,12 @@ export async function runCollect({
     calls++;
 
     let d;
+        // read the story page so the draft can be written from the full facts, not a two-line excerpt
+    if (item.url) {
+      const page = await fetchPage(item.url, fetchImpl);
+      if (!item.image && page.image) item.image = page.image;
+      if (page.text.length > String(item.excerpt || '').length) item.excerpt = page.text;
+    }
     try {
       d = await draft(item);
     } catch (e) {

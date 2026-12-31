@@ -1,5 +1,10 @@
 import { hash8, slugify } from './util.js';
-
+/** First paragraph, trimmed to about 40 words, used as the short blurb on cards. */
+export function shortBlurb(text) {
+  const first = String(text || '').split(/\n{2,}/)[0].trim();
+  const words = first.split(/\s+/);
+  return words.length <= 42 ? first : `${words.slice(0, 40).join(' ')}…`;
+}
 /**
  * Builds the row for YOUR articles table from an approved draft.
  * Column names come from cfg.articleColumns (see config.js).
@@ -11,7 +16,7 @@ export function buildArticleRow(draft, cfg, now = new Date()) {
     title: draft.headline,
     slug,
     category: draft.category,
-    summary: draft.summary,
+       summary: shortBlurb(draft.summary),
     content: draft.summary,
     author: cfg.byline,
     source_name: draft.source_name,

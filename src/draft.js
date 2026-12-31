@@ -11,10 +11,11 @@ Rules:
 - Do not use direct quotations unless they are short and clearly attributed.
 - Never name the news outlet, website or journalist. Attribute generally, for example "according to local media reports" or "media reports said".
 - Write only the news itself. Never mention "the lead", "the excerpt", "the draft" or "the source text", and never write sentences about what the source leaves out or cuts off (for example "the report did not give details").
-- If the lead has too few facts for a plain 45-word summary, set keep to false.
+- If the lead has too few facts to fill 180 words without guessing, set keep to false.
 - Never add editorial notes, warnings to check facts, or comments for an editor. The summary is the published text.
 - Neutral, factual tone. No hype, no opinion.
-- Summary: 45 to 90 words. The key fact comes first.
+- Summary: a full short article of 180 to 320 words, in 3 to 5 paragraphs separated by a blank line (write \\n\\n between paragraphs inside the JSON string). The key fact comes first, then context and detail, all taken from the lead.
+- Do not copy the lead's structure or order of points; tell the story in your own sequence and words.- Summary: 45 to 90 words. The key fact comes first.
 - Headline: under 85 characters and clearly different from the source headline.
 - category must be exactly one of: ${CATEGORIES.join(', ')}.
 - confidence is "high", "medium" or "low": how well the lead supports the draft.
@@ -146,7 +147,7 @@ export async function draftArticle(item, { apiKey, model, fetchImpl = globalThis
   const headline = scrubSource(String(d.headline || '').trim(), item.source);
   const summary = scrubSource(String(d.summary || '').trim(), item.source);
   const words = wordCount(summary);
-  if (!headline || headline.length > 140 || words < 25 || words > 150) {
+  if (!headline || headline.length > 140 || words < 120 || words > 450) {
     return { keep: false, skipReason: 'draft failed length checks' };
   }
   if (jaccard(headline, item.title) > 0.85) {

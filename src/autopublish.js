@@ -24,7 +24,7 @@ const META = new RegExp(
 const SENSITIVE =
   /\b(suspect|suspects|arrest|arrested|accused|alleg\w*|charged|convict\w*|rape|raped|sexual\w*|murder\w*|killed|killing|slain|dead|death|died|corpse|abduct\w*|kidnap\w*|minor|minors|victim\w*|suicide|lynch\w*)\b/i;
 
-export function autoPublishVerdict(draft, { minWords = 40, maxWords = 120 } = {}) {
+export function autoPublishVerdict(draft, { minWords = 140, maxWords = 450 } = {}) {
   const headline = String(draft.headline || '').trim();
   const summary = String(draft.summary || '').trim();
   const text = `${headline}\n${summary}`;

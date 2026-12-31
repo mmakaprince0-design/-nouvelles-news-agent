@@ -1,4 +1,5 @@
 import { cleanImageUrl } from './rss.js';
+import { stripHtml } from './util.js';
 
 const META = /<meta\b[^>]*>/gi;
 
@@ -41,5 +42,33 @@ export async function fetchOgImage(url, fetchImpl = globalThis.fetch, timeoutMs 
     return findOgImage(await res.text(), url);
   } catch {
     return null;
+  }
+}
+
+/** Pulls the readable paragraphs out of a story page (up to maxChars). */
+export function findArticleText(html, maxChars = 6000) {
+  const cleaned = String(html)
+    .slice(0, 600000)
+    .replace(/<(script|style|noscript|svg|form|nav|footer|aside)\b[\s\S]*?<\/\1>/gi, ' ');
+  const paras = [];
+  for (const m of cleaned.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = stripHtml(m[1]).replace(/\s+/g, ' ').trim();
+    if (t.length >= 60 && !/^(read also|related|click|follow us|download|advert)/i.test(t)) paras.push(t);
+  }
+  return paras.join('\n').slice(0, maxChars);
+}
+
+/** One download that returns both the preview picture and the story text. Never throws. */
+export async function fetchPage(url, fetchImpl = globalThis.fetch, timeoutMs = 10000) {
+  try {
+    const res = await fetchImpl(url, {
+      headers: { 'User-Agent': 'NouvellesNewsAgent/1.0 (+https://nouvelles-news.com)', Accept: 'text/html' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res || !res.ok) return { image: null, text: '' };
+    const html = await res.text();
+    return { image: findOgImage(html, url), text: findArticleText(html) };
+  } catch {
+    return { image: null, text: '' };
   }
 }
